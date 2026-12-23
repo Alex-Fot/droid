@@ -478,7 +478,7 @@ private fun TypedRequest(text: String, onText: (String) -> Unit, onSend: () -> U
         if (onTalk != null) IconBtn(R.drawable.ic_mic, stringResource(R.string.chat_talk_instead), onTalk, Modifier.testTag("mic"), tint = CallText, size = 56.dp, iconSize = 22.dp)
         Box(Modifier.weight(1f).padding(vertical = 8.dp)) {
             if (field.text.isEmpty()) Text(stringResource(R.string.chat_message_dash), style = style.copy(color = P.muted))
-            BasicTextField(field, { field = it; onText(it.text) }, Modifier.fillMaxWidth().focusRequester(focus).testTag("typed"),
+            BasicTextField(field, { val changed = it.text != field.text; field = it; if (changed) onText(it.text) }, Modifier.fillMaxWidth().focusRequester(focus).testTag("typed"),
                 textStyle = style, cursorBrush = SolidColor(P.call), maxLines = 6,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Send),
                 keyboardActions = KeyboardActions(onSend = { onSend() }))

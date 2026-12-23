@@ -535,7 +535,8 @@ fun Composer(
                     // Text put in from outside (what Dash heard) gets the cursor at its end.
                     val value = if (field.text == text) field else TextFieldValue(text, TextRange(text.length))
                     BasicTextField(
-                        value, { field = it; onText(it.text) }, Modifier.fillMaxWidth().testTag("input").focusRequester(focus)
+                        // (only what changed: Android 13's keyboard repeats the text as the box closes, after it was sent)
+                        value, { field = it; if (it.text != value.text) onText(it.text) }, Modifier.fillMaxWidth().testTag("input").focusRequester(focus)
                             // a hardware keyboard's Enter sends too (Shift+Enter: a new line)
                             .onPreviewKeyEvent { e -> if (e.key == Key.Enter && !e.isShiftPressed && e.type == KeyEventType.KeyDown && canSend) { onSend(); true } else false }
                             .onFocusChanged { f -> if (focused && !f.isFocused && text.isEmpty() && files.isEmpty()) onTyping(false); focused = f.isFocused },
