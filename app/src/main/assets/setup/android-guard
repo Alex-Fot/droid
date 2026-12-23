@@ -25,6 +25,30 @@ case "$DROID_DISPLAY" in '' | *[!0-9]*) real "$me" "$@" ;; esac
 # Whether an argument is exactly $1 (not part of a longer one, or of a quoted string).
 has() { _w=$1; shift; for _a; do [ "$_a" = "$_w" ] && return 0; done; return 1; }
 
+# `input` for the hidden display. On Android 13 its taps and keys would take the phone's focus, and the keyboard, from the
+# owner's screen, so there the display's helper makes the taps and swipes, and gives the focus back after keys, once
+# "keys" is gone (OwnerFocus.java in the app).
+input_hidden() {
+  V=/data/local/tmp/droid/vd/$DROID_DISPLAY
+  [ "$1 $2" = "-d $DROID_DISPLAY" ] && [ "$(getprop ro.build.version.sdk 2>/dev/null)" = 33 ] && [ -d "$V" ] || real input "$@"
+  case "$3 $#" in 'tap 5' | 'swipe 7' | 'swipe 8')
+    case "$4$5$6$7$8" in *[!0-9.]*) ;; *)  # (anything but places, Android's own says what's wrong with)
+      shift 3
+      echo "$*" > "$V/new.$$" && mv "$V/new.$$" "$V/tap.$$" || exit 1
+      _n=0
+      while [ -e "$V/tap.$$" ]; do
+        [ $((_n += 1)) -le 1500 ] || { rm -f "$V/tap.$$"; echo "input: the hidden display didn't answer within 30 s" >&2; exit 1; }
+        sleep 0.02
+      done
+      exit ;;
+    esac ;;
+  esac
+  : > "$V/keys"
+  (real input "$@"); _s=$?
+  rm -f "$V/keys"
+  exit $_s
+}
+
 case "$me" in
   am)
     case "$1" in start | start-activity)
@@ -38,7 +62,7 @@ case "$me" in
         [ "$2" = -d ] || { _s=$1; shift; set -- "$_s" -d "$DROID_DISPLAY" "$@"; } ;;
       *) set -- -d "$DROID_DISPLAY" "$@" ;;
     esac
-    real input "$@" ;;
+    input_hidden "$@" ;;
   monkey)
     # `monkey -p APP 1`, the usual way to open an app by name, ignores displays: open APP's launcher screen with am.
     # Any other use of monkey is left as it is.

@@ -19,13 +19,17 @@ DPI=$(wm density | tail -n 1 | sed 's/.*: *//')
 
 # A display owned by a VirtualDevice keeps running while the phone is locked (Android 17 puts every other virtual
 # display in the phone's own display group, which sleeps). Without an association the helper falls back to a plain one.
-cmd companiondevice associate 0 com.android.shell "$MAC" android.app.role.COMPANION_DEVICE_APP_STREAMING >/dev/null 2>&1
-for _ in $(seq 30); do  # the association shows up in the list a moment after `associate` returns
-  # Its line: "Association{mId=12, ... mDeviceMacAddress=<MAC>, ...}", or on Android 15 "12 | com.android.shell | <MAC>".
-  ASSOC=$(cmd companiondevice list 0 | grep -i "$MAC" | sed -n 's/.*mId=\([0-9]*\).*/\1/p; s/^ *\([0-9][0-9]*\) |.*/\1/p' | head -n 1)
-  [ -n "$ASSOC" ] && break
-  sleep 0.1
-done
+# (Android 14 and later; Android 13 has no such displays, and a plain one keeps running there.)
+ASSOC=
+if [ "$(getprop ro.build.version.sdk)" -ge 34 ]; then
+  cmd companiondevice associate 0 com.android.shell "$MAC" android.app.role.COMPANION_DEVICE_APP_STREAMING >/dev/null 2>&1
+  for _ in $(seq 30); do  # the association shows up in the list a moment after `associate` returns
+    # Its line: "Association{mId=12, ... mDeviceMacAddress=<MAC>, ...}", or on Android 15 "12 | com.android.shell | <MAC>".
+    ASSOC=$(cmd companiondevice list 0 | grep -i "$MAC" | sed -n 's/.*mId=\([0-9]*\).*/\1/p; s/^ *\([0-9][0-9]*\) |.*/\1/p' | head -n 1)
+    [ -n "$ASSOC" ] && break
+    sleep 0.1
+  done
+fi
 
 # The display's flags (DisplayManager.VIRTUAL_DISPLAY_FLAG_*): public, presentation, own content only, touch, rotates with its
 # content, content destroyed with it, trusted, always unlocked, no touch feedback, its own focus, and never the phone's

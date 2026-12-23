@@ -19,6 +19,7 @@ import android.hardware.display.DisplayManager;
 import android.hardware.display.VirtualDisplay;
 import android.media.Image;
 import android.media.ImageReader;
+import android.os.Build;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.view.InputDevice;
@@ -26,6 +27,8 @@ import android.view.InputEvent;
 import android.view.KeyCharacterMap;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
+
+import androidx.annotation.RequiresApi;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -143,6 +146,7 @@ public class VdHelper {
 
     // Displays owned by a VirtualDevice get their own display/power group, so they keep running
     // while the phone's own screen is asleep (Android 17 ignores FLAG_OWN_DISPLAY_GROUP otherwise).
+    @RequiresApi(34)
     static VirtualDisplay createOnVirtualDevice(Context ctx, int associationId, int w, int h, int dpi,
                                                 ImageReader reader, int flags) throws Exception {
         Object binder = Class.forName("android.os.ServiceManager").getMethod("getService", String.class).invoke(null, "virtualdevice");
@@ -190,10 +194,14 @@ public class VdHelper {
     // Without a VirtualDevice: its own display group keeps it awake on Android 16 and earlier (17 ignores the flag,
     // so there the display sleeps with the phone).
     static VirtualDisplay createPlain(Context ctx, int w, int h, int dpi, ImageReader reader, int flags) throws Exception {
+        DisplayManager dm = displayManager(ctx);
+        return withFlags(flags | OWN_DISPLAY_GROUP, f -> dm.createVirtualDisplay("droid", w, h, dpi, reader.getSurface(), f));
+    }
+
+    static DisplayManager displayManager(Context ctx) throws ReflectiveOperationException {
         Constructor<DisplayManager> c = DisplayManager.class.getDeclaredConstructor(Context.class);
         c.setAccessible(true);
-        DisplayManager dm = c.newInstance(ctx);
-        return withFlags(flags | OWN_DISPLAY_GROUP, f -> dm.createVirtualDisplay("droid", w, h, dpi, reader.getSurface(), f));
+        return c.newInstance(ctx);
     }
 
     interface Make { VirtualDisplay with(int flags) throws Exception; }
@@ -264,7 +272,7 @@ public class VdHelper {
 
         ImageReader reader = ImageReader.newInstance(w, h, PixelFormat.RGBA_8888, 3);
         VirtualDisplay vd = null;
-        if (associationId > 0) {
+        if (associationId > 0 && Build.VERSION.SDK_INT >= 34) {
             try {
                 vd = createOnVirtualDevice(ctx, associationId, w, h, dpi, reader, flags);
             } catch (Throwable e) {
@@ -300,6 +308,7 @@ public class VdHelper {
 
         File dir = new File(ROOT, String.valueOf(displayId));
         dir.mkdirs();
+        if (OwnerFocus.NEEDED) OwnerFocus.keep(displayManager(ctx).getDisplay(0), displayId, dir);
         File shotReq = new File(dir, "shot.req"), textReq = new File(dir, "text.req"), fillReq = new File(dir, "fill.req");
         if (server != null) {
             java.net.ServerSocket ss = server;
@@ -942,7 +951,7 @@ public class VdHelper {
         c.size = 1f;
         MotionEvent e = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), action, 1,
                 new MotionEvent.PointerProperties[]{p}, new MotionEvent.PointerCoords[]{c},
-                0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0);
+                0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, OwnerFocus.TOUCH_FLAGS);
         inject(e, displayId);
         e.recycle();
     }
@@ -977,15 +986,17 @@ public class VdHelper {
     static Object inputManager;
     static java.lang.reflect.Method injectEvent, setDisplayId;
 
-    // InputManagerGlobal (Android 14+) injects for the calling uid; shell holds INJECT_EVENTS. Asynchronous, like scrcpy.
+    // InputManagerGlobal (InputManager on Android 13) injects for the calling uid; shell holds INJECT_EVENTS.
+    // Asynchronous, like scrcpy.
     static synchronized void inject(InputEvent e, int displayId) {
         try {
             if (inputManager == null) {
-                Class<?> c = Class.forName("android.hardware.input.InputManagerGlobal");
+                Class<?> c = Class.forName(Build.VERSION.SDK_INT >= 34 ? "android.hardware.input.InputManagerGlobal" : "android.hardware.input.InputManager");
                 inputManager = c.getMethod("getInstance").invoke(null);
                 injectEvent = c.getMethod("injectInputEvent", InputEvent.class, int.class);
                 setDisplayId = InputEvent.class.getMethod("setDisplayId", int.class);
             }
+            if (displayId != 0 && e instanceof KeyEvent) OwnerFocus.lastKey = SystemClock.uptimeMillis();
             setDisplayId.invoke(e, displayId);
             injectEvent.invoke(inputManager, e, 0);  // INJECT_INPUT_EVENT_MODE_ASYNC
         } catch (Exception x) {
