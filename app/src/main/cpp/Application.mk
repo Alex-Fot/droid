@@ -1,1 +1,1 @@
-APP_PLATFORM := android-34
+APP_PLATFORM := android-33

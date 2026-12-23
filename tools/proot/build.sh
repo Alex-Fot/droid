@@ -11,7 +11,7 @@ PROOT_REPO=https://github.com/termux/proot
 PROOT_COMMIT=52d65a4dc140ca554d241a1438ddd4f6b00c9813
 TALLOC_VERSION=2.4.3
 TALLOC_SHA256=dc46c40b9f46bb34dd97fe41f548b0e8b247b77a918576733c528e83abd854dd
-API=34  # Droid's minSdk
+API=34  # static, so it runs on Android 13 too
 
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 APP=$HERE/../../app/src/main/jniLibs

@@ -13,7 +13,7 @@ android {
 
     defaultConfig {
         applicationId = "com.adetkov.droid"
-        minSdk = 34
+        minSdk = 33
         targetSdk = 37
         versionCode = 5
         versionName = "0.11"
