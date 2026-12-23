@@ -29,7 +29,10 @@ enum class Engine(val id: String, val label: String, val models: List<Model>, va
     CODEX("codex", "Codex", listOf(Model("", R.string.setup_model_default, R.string.setup_model_codex_default)),
         Regex("[0-9a-fA-F-]{36}"), custom = true),
     OPENCODE("opencode", "OpenCode", listOf(Model("", R.string.setup_model_default, R.string.setup_model_opencode_default)),
-        Regex("ses_[A-Za-z0-9]{10,40}"), custom = true);  // its default is picked each run (droid-engine)
+        Regex("ses_[A-Za-z0-9]{10,40}"), custom = true),  // its default is picked each run (droid-engine)
+    // A model running on this phone: PocketPal's local server, or any other OpenAI-compatible one (see droid-engine)
+    LOCAL("local", "Local", listOf(Model("", R.string.setup_model_default, R.string.setup_model_local_default)),
+        Regex("ses_[A-Za-z0-9]{10,40}"), custom = true);  // the id of the last served model, found each run
 
     /** The model entry for [alias]; an unlisted alias of a [custom] engine is shown as itself. */
     fun model(alias: String): Model = models.firstOrNull { it.alias == alias } ?: if (custom && alias.matches(MODEL_NAME)) Model(alias, 0, R.string.setup_model_custom) else models[0]

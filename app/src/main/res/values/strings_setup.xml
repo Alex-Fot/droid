@@ -182,6 +182,34 @@
     <string name="setup_model_opencode_default">A free model that sees images, or with a key OpenCode\'s choice; pick your own with Other…</string>
     <!-- A model name the owner typed in. -->
     <string name="setup_model_custom">Custom model</string>
+    <!-- The Local engine: a model running on this phone, e.g. through PocketPal's server. -->
+    <string name="setup_model_local_default">The model the app on this phone serves; pick another with Other…</string>
+
+    <!-- ===== The local AI on this phone (PocketPal or any OpenAI-compatible server) ===== -->
+    <!-- Settings → Setup: the button that saves where the phone's own model server is and checks it answers. -->
+    <string name="setup_local_check">Check the local server</string>
+    <!-- Shown once it answers: %1$s: the address, %2$s: how many models it offers. -->
+    <string name="setup_local_ok">A local AI answers at %1$s, with %2$d model(s)</string>
+    <!-- It didn't answer: %1$s: what went wrong. -->
+    <string name="setup_local_failed">No local AI answered at %1$s: %2$s</string>
+    <!-- Where to reach the phone's own model server: its hint line in Settings → Setup. -->
+    <string name="setup_local_url_hint">Server address (http://127.0.0.1:8080/v1)</string>
+    <!-- Setup → Local AI: what it says before the address field. -->
+    <string name="setup_local_address_title">Where your local AI answers</string>
+    <!-- Setup → Local AI: a line under the address. -->
+    <string name="setup_local_address_detail">PocketPal: turn on its local server and tap Start; Droid reaches it at http://127.0.0.1:8080/v1. Any OpenAI-compatible server works too (LLama.cpp, Ollama, MLC…). No account and nothing leaves the phone.</string>
+    <!-- Setup → Local AI: a line about what a local model can't do. -->
+    <string name="setup_local_note">Local models think slowly and see the screen only if the model itself takes images. Simple jobs work best.</string>
+    <!-- Settings → Setup: the section for the AI running on this phone. -->
+    <string name="setup_local_ai">Local AI on this phone</string>
+    <!-- What a check of Setup → Local AI found: no address saved yet. -->
+    <string name="setup_local_not_set">No address set: put PocketPal's server address there</string>
+    <!-- EngineStatus.detail: the local server answered and holds models. -->
+    <string name="setup_engine_local_ready">Installed, a local AI answers</string>
+    <!-- EngineStatus.detail: the local server didn't answer. -->
+    <string name="setup_engine_local_down">Installed, but no local AI answers yet</string>
+    <!-- EngineStatus.detail: no address was saved. -->
+    <string name="setup_engine_local_unset">Installed, no server address set</string>
 
     <!-- ===== Pairing with Wireless debugging (notification, and the steps on the Setup screen) ===== -->
     <!-- Name of the notification channel in Android's notification settings. -->
